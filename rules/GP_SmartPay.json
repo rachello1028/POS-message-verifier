@@ -835,6 +835,63 @@
                     ]
                 }
             ]
+        },
+        "結帳_SmartPay": {
+            "type": "multi-step",
+            "description": "GP SmartPay 結帳交易（SMARTPAY 收單行，實機 P-Code 960000，GPAP 4.11）",
+            "steps": [
+                {
+                    "step_name": "主交易",
+                    "mti": "0500",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "960000"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "STAN",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "NII",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Merchant ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_59",
+                            "name": "Sub-batch Number (Tag 29=0003)",
+                            "expected": "REGEX:^29.0003"
+                        },
+                        {
+                            "id": "REQ_60",
+                            "name": "Batch Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_63",
+                            "name": "Settlement Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        }
+                    ]
+                }
+            ]
         }
     }
 }
