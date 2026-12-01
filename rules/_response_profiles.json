@@ -983,7 +983,7 @@
         "conditional": {}
       },
       "0500": {
-        "_comment": "結帳 (0500→0510)：GPAP 4.11 回應不帶 F63",
+        "_comment": "結帳 (0500→0510)：GPAP 4.11 寫回應不帶 F63，但 GPEDC SettleProcess 回應碼 00 時直接 new String(F63)，沒帶會 NPE →「資料接收失敗」，一定要 echo F63",
         "echo": [
           3,
           11,
@@ -997,7 +997,10 @@
           "38": "auth_code",
           "39": "response_code"
         },
-        "conditional": {}
+        "conditional": {
+          "60": "echo_if_present",
+          "63": "echo_if_present"
+        }
       }
     }
   }
