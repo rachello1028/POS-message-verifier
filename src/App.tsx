@@ -170,6 +170,12 @@ Write-Host "✅ 註冊成功！現在網頁可以直接啟動 ADB Bridge 了。"
         setSimTransactions([]);
       },
       onHostIps: (host_ip, host_ips) => setSimStatus(prev => prev ? { ...prev, host_ip, host_ips } : prev),
+      onTunnel: (t) => setSimStatus(prev => prev ? {
+        ...prev,
+        tunnel_status: t.status === 'stopped' ? 'idle' : t.status,
+        tunnel_url: t.status === 'ready' ? (t.url ?? null) : null,
+        tunnel_message: t.message ?? '',
+      } : prev),
       onTransaction: (tx) => setSimTransactions(prev =>
         prev.some(t => t.tx_id === tx.tx_id) ? prev : [...prev, tx]
       ),

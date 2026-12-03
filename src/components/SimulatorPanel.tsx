@@ -4,7 +4,7 @@ import {
   Trash2, ArrowDownLeft, ArrowUpRight, CircleDot, Zap, Copy,
   Check, Settings2, AlertTriangle, X, Download, Pencil,
   Terminal, CheckCircle2, MonitorSmartphone, Timer, TimerOff,
-  Plus, Minus,
+  Plus, Minus, Globe,
 } from 'lucide-react';
 import type { SimTransaction, SimStatus, SimBridge } from '../services/simBridge';
 import { ISO_FIELDS, getIsoField, describeIsoFormat, checkIsoValue, isoFieldKey } from '../utils/isoFields';
@@ -276,6 +276,71 @@ export default function SimulatorPanel({
 
   const hasSimIp = !!displayIp && displayIp !== '127.0.0.1';
 
+  // ── HTTPS 通道 ──────────────────────────────────────────
+  const [tunnelRequested, setTunnelRequested] = useState(false);
+  const [showTunnelModal, setShowTunnelModal] = useState(false);
+  const [tunnelCopied, setTunnelCopied] = useState(false);
+  const tunnelUrl = simStatus?.tunnel_url ?? '';
+
+  const copyTunnelUrl = useCallback(() => {
+    if (!tunnelUrl) return;
+    navigator.clipboard.writeText(tunnelUrl)
+      .then(() => setTunnelCopied(true))
+      .catch(() => setTunnelCopied(false));
+  }, [tunnelUrl]);
+
+  const handleStartTunnel = useCallback(() => {
+    setTunnelRequested(true);
+    setTunnelCopied(false);
+    simBridge?.startTunnel();
+  }, [simBridge]);
+
+  useEffect(() => {
+    if (!tunnelUrl) { setTunnelCopied(false); return; }
+    if (simStatus?.tunnel_status === 'ready' && tunnelRequested) {
+      setTunnelRequested(false);
+      setShowTunnelModal(true);
+      copyTunnelUrl();
+    }
+  }, [simStatus?.tunnel_status, tunnelUrl, tunnelRequested, copyTunnelUrl]);
+
+  const tunnelModalEl = showTunnelModal && tunnelUrl && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setShowTunnelModal(false)}>
+      <div role="dialog" aria-modal="true" aria-labelledby="tunnel-title" className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="p-4 border-b border-[var(--border)] flex items-center justify-between">
+          <h2 id="tunnel-title" className="text-base font-bold text-[var(--fg)] flex items-center gap-2">
+            <Globe className="w-4 h-4 text-[var(--blue-ink)]" /> HTTPS 連線已建立
+          </h2>
+          <button onClick={() => setShowTunnelModal(false)} aria-label="關閉" className="p-1 hover:bg-[var(--surface-3)] rounded-lg transition-colors text-[var(--fg-muted)]">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <code className="flex-1 min-w-0 break-all font-mono text-base font-semibold text-[var(--fg)] bg-[var(--surface-2)] border border-[var(--border)] rounded-lg px-3 py-2.5 select-all">
+              {tunnelUrl}
+            </code>
+            <button onClick={copyTunnelUrl} className="btn-primary text-xs px-3 py-2.5 flex items-center gap-1 flex-shrink-0">
+              {tunnelCopied ? <><Check className="w-3.5 h-3.5" /> 已複製</> : <><Copy className="w-3.5 h-3.5" /> 複製</>}
+            </button>
+          </div>
+          <ol className="text-sm text-[var(--fg-muted)] space-y-1.5 list-decimal pl-5">
+            <li>設備的<span className="text-[var(--fg)] font-medium">綠界主機位置</span>改成上面這個網址（<span className="text-[var(--fg)]">不要加 port</span>）</li>
+            <li>連線方式選 <span className="text-[var(--fg)] font-medium">TLS／HTTPS</span></li>
+            <li>做一筆交易，下方交易列會出現這筆電文</li>
+            <li>測完把設備主機改回 <span className="font-mono text-[var(--fg)]">https://edc-stage.ecpay.com.tw</span></li>
+          </ol>
+          <p className="text-xs text-[var(--fg-subtle)]">
+            網址在模擬後台關閉或按「關閉通道」後就失效，下次建立會是新的網址。
+          </p>
+        </div>
+        <div className="p-4 border-t border-[var(--border)] flex justify-end">
+          <button onClick={() => setShowTunnelModal(false)} className="btn-secondary">知道了</button>
+        </div>
+      </div>
+    </div>
+  );
+
   const ipModalEl = showIpModal && (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setShowIpModal(false)}>
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" onClick={e => e.stopPropagation()}>
@@ -543,6 +608,7 @@ export default function SimulatorPanel({
           </div>
         )}
         {ipModalEl}
+      {tunnelModalEl}
       </div>
     );
   }
@@ -586,6 +652,38 @@ export default function SimulatorPanel({
             )}
           </div>
         </div>
+
+        {/* ── HTTPS 通道（綠界 EDC 只接受正式憑證的 https）────── */}
+        {simStatus && (activeBank === '綠界ECPay' || simStatus.tunnel_status !== 'idle') && (
+          <div className="border-t border-[var(--border)] px-4 py-2.5 flex items-center gap-2 flex-wrap text-xs">
+            <Globe className="w-3.5 h-3.5 text-[var(--blue-ink)] flex-shrink-0" />
+            {simStatus.tunnel_status === 'ready' && simStatus.tunnel_url ? (
+              <>
+                <span className="text-[var(--fg-muted)]">HTTPS 通道：</span>
+                <span className="font-mono text-[var(--fg)] select-all">{simStatus.tunnel_url}</span>
+                <button onClick={copyTunnelUrl} className="toolbar-btn text-xs">
+                  {tunnelCopied ? <><Check className="w-3 h-3" /> 已複製</> : <><Copy className="w-3 h-3" /> 複製</>}
+                </button>
+                <button onClick={() => setShowTunnelModal(true)} className="toolbar-btn text-xs">設定說明</button>
+                <button onClick={() => simBridge?.stopTunnel()} className="toolbar-btn text-xs text-[var(--red-ink)]">關閉通道</button>
+              </>
+            ) : simStatus.tunnel_status === 'starting' ? (
+              <span className="flex items-center gap-1.5 text-[var(--fg-muted)]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" /> 建立 HTTPS 連線中…（約 5~15 秒）
+              </span>
+            ) : (
+              <>
+                <span className="text-[var(--fg-muted)]">綠界 EDC 走 HTTPS，要用通道網址連進來：</span>
+                <button onClick={handleStartTunnel} className="btn-primary text-xs px-3 py-1">建立 HTTPS 連線</button>
+                {simStatus.tunnel_status === 'error' && simStatus.tunnel_message && (
+                  <span className="text-[var(--red-ink)] flex items-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" /> {simStatus.tunnel_message}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
         {/* ── 回應設定面板 ────────────────────────────── */}
         {showConfig && (
@@ -1000,6 +1098,7 @@ export default function SimulatorPanel({
         </div>
       )}
       {ipModalEl}
+      {tunnelModalEl}
     </div>
   );
 }

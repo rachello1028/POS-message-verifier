@@ -39,6 +39,16 @@ export interface SimStatus {
   field_overrides: Record<string, string>;
   active_bank: string | null;
   available_banks: string[];
+  /** HTTPS 通道（cloudflared）：綠界 EDC 只接受正式憑證的 https */
+  tunnel_url: string | null;
+  tunnel_status: 'idle' | 'starting' | 'ready' | 'error';
+  tunnel_message?: string;
+}
+
+export interface SimTunnelEvent {
+  status: 'starting' | 'ready' | 'error' | 'stopped';
+  url?: string;
+  message?: string;
 }
 
 export interface SimConnection {
@@ -53,6 +63,7 @@ interface SimBridgeCallbacks {
   onTransaction: (tx: SimTransaction) => void;
   onConnection: (conn: SimConnection) => void;
   onConfigUpdated: (cfg: Record<string, unknown>) => void;
+  onTunnel?: (t: SimTunnelEvent) => void;
 }
 
 export class SimBridge {
@@ -163,6 +174,14 @@ export class SimBridge {
         field_overrides: (data.field_overrides as Record<string, string>) ?? {},
         active_bank: (data.active_bank as string) || null,
         available_banks: (data.available_banks as string[]) || [],
+        tunnel_url: (data.tunnel_url as string) || null,
+        tunnel_status: data.tunnel_url ? 'ready' : 'idle',
+      });
+    } else if (type === 'tunnel') {
+      this.callbacks.onTunnel?.({
+        status: data.status as SimTunnelEvent['status'],
+        url: data.url as string | undefined,
+        message: data.message as string | undefined,
       });
     } else if (type === 'host_ips') {
       // 後台背景重抓網卡清單後推過來，只更新 IP（不能走 onSimStatus，那條會清空交易列表）
@@ -245,5 +264,13 @@ export class SimBridge {
 
   setActiveBank(bank: string | null) {
     this.send({ command: 'set_active_bank', bank: bank ?? '' });
+  }
+
+  startTunnel() {
+    this.send({ command: 'start_tunnel' });
+  }
+
+  stopTunnel() {
+    this.send({ command: 'stop_tunnel' });
   }
 }

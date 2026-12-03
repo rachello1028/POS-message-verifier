@@ -1466,6 +1466,70 @@ class EcpayScpHost:
         }
 
 
+# ═══════════════════════════════════════════════════════════════════════════════
+#  HTTPS 通道（cloudflared quick tunnel）
+#  綠界 EDC/SCP 只接受正式憑證的 https，自簽不行 → 用 trycloudflare 網址轉到本機 port
+# ═══════════════════════════════════════════════════════════════════════════════
+
+CLOUDFLARED_EXE = Path(os.environ.get('CLOUDFLARED_PATH', r'D:\tool\cloudflared\cloudflared.exe'))
+CLOUDFLARED_URL = 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe'
+TUNNEL_URL_RE = re.compile(rb'https://[a-z0-9-]+\.trycloudflare\.com')
+
+
+def _ensure_cloudflared() -> Path:
+    if CLOUDFLARED_EXE.is_file():
+        return CLOUDFLARED_EXE
+    import urllib.request
+    CLOUDFLARED_EXE.parent.mkdir(parents=True, exist_ok=True)
+    print(f"[TUNNEL] 下載 cloudflared → {CLOUDFLARED_EXE}")
+    tmp = CLOUDFLARED_EXE.with_suffix('.download')
+    urllib.request.urlretrieve(CLOUDFLARED_URL, tmp)
+    tmp.replace(CLOUDFLARED_EXE)
+    return CLOUDFLARED_EXE
+
+
+_kill_job = None
+
+
+def _bind_child_to_this_process(pid: int):
+    """Windows：把子程序放進 Job Object（KILL_ON_JOB_CLOSE），模擬後台視窗一關，通道也跟著關"""
+    global _kill_job
+    if os.name != 'nt':
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+        k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        k32.CreateJobObjectW.restype = wintypes.HANDLE
+        k32.OpenProcess.restype = wintypes.HANDLE
+        if _kill_job is None:
+            class BASIC(ctypes.Structure):
+                _fields_ = [('PerProcessUserTimeLimit', ctypes.c_int64), ('PerJobUserTimeLimit', ctypes.c_int64),
+                            ('LimitFlags', wintypes.DWORD), ('MinimumWorkingSetSize', ctypes.c_size_t),
+                            ('MaximumWorkingSetSize', ctypes.c_size_t), ('ActiveProcessLimit', wintypes.DWORD),
+                            ('Affinity', ctypes.c_size_t), ('PriorityClass', wintypes.DWORD),
+                            ('SchedulingClass', wintypes.DWORD)]
+
+            class IO(ctypes.Structure):
+                _fields_ = [(n, ctypes.c_uint64) for n in ('r', 'w', 'o', 'rt', 'wt', 'ot')]
+
+            class EXT(ctypes.Structure):
+                _fields_ = [('Basic', BASIC), ('Io', IO), ('ProcessMemoryLimit', ctypes.c_size_t),
+                            ('JobMemoryLimit', ctypes.c_size_t), ('PeakProcessMemoryUsed', ctypes.c_size_t),
+                            ('PeakJobMemoryUsed', ctypes.c_size_t)]
+            job = k32.CreateJobObjectW(None, None)
+            info = EXT()
+            info.Basic.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))
+            _kill_job = job
+        h = k32.OpenProcess(0x0001 | 0x0100, False, pid)  # PROCESS_TERMINATE | PROCESS_SET_QUOTA
+        if h:
+            k32.AssignProcessToJobObject(_kill_job, h)
+            k32.CloseHandle(h)
+    except Exception as e:
+        print(f"[TUNNEL] 無法綁定子程序（模擬後台關閉時請手動關 cloudflared）: {e}")
+
+
 class HostSimulator:
     def __init__(self, generator: ResponseGenerator, *,
                  tcp_port: int = 8000,
@@ -1492,6 +1556,9 @@ class HostSimulator:
         self.running = False
         self.last_tx_name: dict[str, str] = {}  # TID → 上一筆主交易名稱
         self.last_tx_bank: dict[str, str] = {}  # TID → 上一筆主交易銀行
+        self.tunnel_proc: asyncio.subprocess.Process | None = None
+        self.tunnel_url: str | None = None
+        self.tunnel_lock = asyncio.Lock()
 
     async def ws_broadcast(self, data: dict):
         if not self.ws_clients:
@@ -1517,6 +1584,76 @@ class HostSimulator:
             self.host_ips = ips
             await self.ws_broadcast({'type': 'host_ips', 'host_ip': pick_host_ip(ips), 'host_ips': ips})
 
+    async def start_tunnel(self) -> None:
+        """開 cloudflared quick tunnel → http://127.0.0.1:<tcp_port>，網址推給網頁"""
+        async with self.tunnel_lock:
+            if self.tunnel_proc and self.tunnel_proc.returncode is None and self.tunnel_url:
+                await self.ws_broadcast({'type': 'tunnel', 'status': 'ready', 'url': self.tunnel_url})
+                return
+            if self.ssl_context:
+                await self.ws_broadcast({'type': 'tunnel', 'status': 'error',
+                                         'message': '模擬後台目前是 --ssl 模式，通道需要一般模式（不帶 --ssl）重開'})
+                return
+            await self.ws_broadcast({'type': 'tunnel', 'status': 'starting'})
+            try:
+                exe = await asyncio.to_thread(_ensure_cloudflared)
+                proc = await asyncio.create_subprocess_exec(
+                    str(exe), 'tunnel', '--no-autoupdate', '--url', f'http://127.0.0.1:{self.tcp_port}',
+                    stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+                _bind_child_to_this_process(proc.pid)
+                self.tunnel_proc = proc
+                url = None
+                last_err = ''
+                loop = asyncio.get_running_loop()
+                deadline = loop.time() + 45
+                while url is None and loop.time() < deadline:
+                    line = await asyncio.wait_for(proc.stderr.readline(),
+                                                  timeout=max(1, deadline - loop.time()))
+                    if not line:
+                        break
+                    m = TUNNEL_URL_RE.search(line)
+                    if m:
+                        url = m.group(0).decode() + '/'
+                    elif b' ERR ' in line or b'failed' in line:
+                        last_err = line.decode('utf-8', errors='replace').strip()
+                if not url:
+                    hint = '（429 = Cloudflare 限流，等幾分鐘再按一次）' if '429' in last_err else ''
+                    raise RuntimeError(f"cloudflared 沒有回傳網址{hint}：{last_err[-160:] or '網路被擋或 Cloudflare 忙碌'}")
+                self.tunnel_url = url
+                asyncio.create_task(self._watch_tunnel(proc))
+                print(f"[TUNNEL] HTTPS 通道已開啟: {url} → 127.0.0.1:{self.tcp_port}")
+                await self.ws_broadcast({'type': 'tunnel', 'status': 'ready', 'url': url})
+            except Exception as e:
+                await self._kill_tunnel()
+                msg = 'cloudflared 啟動逾時' if isinstance(e, asyncio.TimeoutError) else str(e)
+                print(f"[TUNNEL] 失敗: {msg}")
+                await self.ws_broadcast({'type': 'tunnel', 'status': 'error', 'message': msg})
+
+    async def _watch_tunnel(self, proc):
+        """持續讀掉 cloudflared 的輸出（不讀 pipe 會塞住），結束時通知網頁"""
+        while await proc.stderr.readline():
+            pass
+        await proc.wait()
+        if self.tunnel_proc is proc:
+            self.tunnel_proc = None
+            self.tunnel_url = None
+            print("[TUNNEL] 通道已關閉")
+            await self.ws_broadcast({'type': 'tunnel', 'status': 'stopped'})
+
+    async def _kill_tunnel(self):
+        proc = self.tunnel_proc
+        self.tunnel_proc = None
+        self.tunnel_url = None
+        if proc and proc.returncode is None:
+            proc.kill()
+            await proc.wait()
+
+    async def stop_tunnel(self):
+        async with self.tunnel_lock:
+            await self._kill_tunnel()
+        print("[TUNNEL] 已手動關閉通道")
+        await self.ws_broadcast({'type': 'tunnel', 'status': 'stopped'})
+
     async def handle_ws_client(self, ws, path=None):
         self.ws_clients.add(ws)
         print(f"[WS] 監控客戶端連入 ({len(self.ws_clients)} 個)")
@@ -1534,6 +1671,7 @@ class HostSimulator:
             'field_overrides': self.generator.field_overrides,
             'active_bank': self.generator.active_bank,
             'available_banks': list(self.generator.response_profiles.keys()),
+            'tunnel_url': self.tunnel_url,
         }, ensure_ascii=False))
         asyncio.create_task(self.refresh_host_ips())   # 網卡可能剛插拔，背景重抓
         try:
@@ -1597,6 +1735,10 @@ class HostSimulator:
                             'type': 'config_updated',
                             'active_bank': self.generator.active_bank,
                         })
+                    elif cmd == 'start_tunnel':
+                        asyncio.create_task(self.start_tunnel())
+                    elif cmd == 'stop_tunnel':
+                        asyncio.create_task(self.stop_tunnel())
                     elif cmd == 'ping':
                         await ws.send(json.dumps({'type': 'pong'}))
                 except json.JSONDecodeError:
