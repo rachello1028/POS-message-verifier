@@ -1559,6 +1559,7 @@ class HostSimulator:
         self.tunnel_proc: asyncio.subprocess.Process | None = None
         self.tunnel_url: str | None = None
         self.tunnel_lock = asyncio.Lock()
+        self.tunnel_cancel = False
 
     async def ws_broadcast(self, data: dict):
         if not self.ws_clients:
@@ -1584,8 +1585,45 @@ class HostSimulator:
             self.host_ips = ips
             await self.ws_broadcast({'type': 'host_ips', 'host_ip': pick_host_ip(ips), 'host_ips': ips})
 
+    TUNNEL_MAX_TRIES = 5
+    TUNNEL_RETRY_WAIT = 30  # 秒；Cloudflare 429 限流時的重試間隔
+
+    class _TunnelRateLimited(Exception):
+        pass
+
+    async def _open_tunnel_once(self, exe) -> str:
+        """啟動一次 cloudflared，成功回傳網址；429 丟 _TunnelRateLimited，其他失敗丟 RuntimeError"""
+        proc = await asyncio.create_subprocess_exec(
+            str(exe), 'tunnel', '--no-autoupdate', '--url', f'http://127.0.0.1:{self.tcp_port}',
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+        _bind_child_to_this_process(proc.pid)
+        self.tunnel_proc = proc
+        url = None
+        last_err = ''
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + 45
+        try:
+            while url is None and loop.time() < deadline:
+                line = await asyncio.wait_for(proc.stderr.readline(),
+                                              timeout=max(1, deadline - loop.time()))
+                if not line:
+                    break
+                m = TUNNEL_URL_RE.search(line)
+                if m:
+                    url = m.group(0).decode() + '/'
+                elif b' ERR ' in line or b'failed' in line:
+                    last_err = line.decode('utf-8', errors='replace').strip()
+        except asyncio.TimeoutError:
+            last_err = last_err or 'cloudflared 啟動逾時'
+        if url:
+            return url
+        await self._kill_tunnel()
+        if '429' in last_err:
+            raise self._TunnelRateLimited(last_err)
+        raise RuntimeError(f"cloudflared 沒有回傳網址：{last_err[-160:] or '網路被擋或 Cloudflare 忙碌'}")
+
     async def start_tunnel(self) -> None:
-        """開 cloudflared quick tunnel → http://127.0.0.1:<tcp_port>，網址推給網頁"""
+        """開 cloudflared quick tunnel → http://127.0.0.1:<tcp_port>，網址推給網頁；429 限流自動重試"""
         async with self.tunnel_lock:
             if self.tunnel_proc and self.tunnel_proc.returncode is None and self.tunnel_url:
                 await self.ws_broadcast({'type': 'tunnel', 'status': 'ready', 'url': self.tunnel_url})
@@ -1594,40 +1632,43 @@ class HostSimulator:
                 await self.ws_broadcast({'type': 'tunnel', 'status': 'error',
                                          'message': '模擬後台目前是 --ssl 模式，通道需要一般模式（不帶 --ssl）重開'})
                 return
+            self.tunnel_cancel = False
             await self.ws_broadcast({'type': 'tunnel', 'status': 'starting'})
             try:
                 exe = await asyncio.to_thread(_ensure_cloudflared)
-                proc = await asyncio.create_subprocess_exec(
-                    str(exe), 'tunnel', '--no-autoupdate', '--url', f'http://127.0.0.1:{self.tcp_port}',
-                    stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
-                _bind_child_to_this_process(proc.pid)
-                self.tunnel_proc = proc
-                url = None
-                last_err = ''
-                loop = asyncio.get_running_loop()
-                deadline = loop.time() + 45
-                while url is None and loop.time() < deadline:
-                    line = await asyncio.wait_for(proc.stderr.readline(),
-                                                  timeout=max(1, deadline - loop.time()))
-                    if not line:
+                for attempt in range(1, self.TUNNEL_MAX_TRIES + 1):
+                    try:
+                        url = await self._open_tunnel_once(exe)
                         break
-                    m = TUNNEL_URL_RE.search(line)
-                    if m:
-                        url = m.group(0).decode() + '/'
-                    elif b' ERR ' in line or b'failed' in line:
-                        last_err = line.decode('utf-8', errors='replace').strip()
-                if not url:
-                    hint = '（429 = Cloudflare 限流，等幾分鐘再按一次）' if '429' in last_err else ''
-                    raise RuntimeError(f"cloudflared 沒有回傳網址{hint}：{last_err[-160:] or '網路被擋或 Cloudflare 忙碌'}")
+                    except self._TunnelRateLimited:
+                        if attempt == self.TUNNEL_MAX_TRIES:
+                            raise RuntimeError(f'Cloudflare 限流（429），已重試 {attempt} 次都失敗，'
+                                               '請過 10~15 分鐘再按')
+                        for remain in range(self.TUNNEL_RETRY_WAIT, 0, -5):
+                            if self.tunnel_cancel:
+                                raise RuntimeError('已取消')
+                            msg = (f'Cloudflare 限流（429），{remain} 秒後自動重試'
+                                   f'（第 {attempt + 1}/{self.TUNNEL_MAX_TRIES} 次）')
+                            await self.ws_broadcast({'type': 'tunnel', 'status': 'starting', 'message': msg})
+                            await asyncio.sleep(5)
+                        print(f"[TUNNEL] 429 限流，第 {attempt + 1}/{self.TUNNEL_MAX_TRIES} 次重試")
+                        await self.ws_broadcast({'type': 'tunnel', 'status': 'starting',
+                                                 'message': f'重試中（第 {attempt + 1}/{self.TUNNEL_MAX_TRIES} 次）…'})
+                if self.tunnel_cancel:
+                    await self._kill_tunnel()
+                    raise RuntimeError('已取消')
                 self.tunnel_url = url
-                asyncio.create_task(self._watch_tunnel(proc))
+                asyncio.create_task(self._watch_tunnel(self.tunnel_proc))
                 print(f"[TUNNEL] HTTPS 通道已開啟: {url} → 127.0.0.1:{self.tcp_port}")
                 await self.ws_broadcast({'type': 'tunnel', 'status': 'ready', 'url': url})
             except Exception as e:
                 await self._kill_tunnel()
-                msg = 'cloudflared 啟動逾時' if isinstance(e, asyncio.TimeoutError) else str(e)
+                msg = str(e)
                 print(f"[TUNNEL] 失敗: {msg}")
-                await self.ws_broadcast({'type': 'tunnel', 'status': 'error', 'message': msg})
+                if msg == '已取消':
+                    await self.ws_broadcast({'type': 'tunnel', 'status': 'stopped'})
+                else:
+                    await self.ws_broadcast({'type': 'tunnel', 'status': 'error', 'message': msg})
 
     async def _watch_tunnel(self, proc):
         """持續讀掉 cloudflared 的輸出（不讀 pipe 會塞住），結束時通知網頁"""
@@ -1649,6 +1690,7 @@ class HostSimulator:
             await proc.wait()
 
     async def stop_tunnel(self):
+        self.tunnel_cancel = True  # 重試等待中也能取消（start_tunnel 每 5 秒檢查）
         async with self.tunnel_lock:
             await self._kill_tunnel()
         print("[TUNNEL] 已手動關閉通道")

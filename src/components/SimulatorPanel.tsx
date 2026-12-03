@@ -668,9 +668,13 @@ export default function SimulatorPanel({
                 <button onClick={() => simBridge?.stopTunnel()} className="toolbar-btn text-xs text-[var(--red-ink)]">關閉通道</button>
               </>
             ) : simStatus.tunnel_status === 'starting' ? (
-              <span className="flex items-center gap-1.5 text-[var(--fg-muted)]">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" /> 建立 HTTPS 連線中…（約 5~15 秒）
-              </span>
+              <>
+                <span className="flex items-center gap-1.5 text-[var(--fg-muted)]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  {simStatus.tunnel_message || '建立 HTTPS 連線中…（約 5~15 秒）'}
+                </span>
+                <button onClick={() => simBridge?.stopTunnel()} className="toolbar-btn text-xs">取消</button>
+              </>
             ) : (
               <>
                 <span className="text-[var(--fg-muted)]">綠界 EDC 走 HTTPS，要用通道網址連進來：</span>
