@@ -177,6 +177,8 @@ class Iso8583Message:
         self.raw_fields: dict[int, bytes] = {}
         # 規格標 z/n 但實際是「BCD 長度 + 原始 bytes」的 LLVAR 欄位（例：SmartPay F35 加密卡片資料）
         self.bytes_llvar: set[int] = set()
+        # 模擬後台的額外檢查結果（例：綠界 TN 回傳比對），會一起推給網頁顯示
+        self.checks: list[dict] = []
 
     # ── 解析 ────────────────────────────────────────────────────────────────
 
@@ -508,6 +510,72 @@ class ResponseGenerator:
         new_raw = self._build_ecpay_f56(resp_tags)
         resp.fields[56] = new_raw.decode('ascii', errors='replace')
         resp.raw_fields[56] = new_raw
+
+    @classmethod
+    def _f56_tags_of(cls, msg: 'Iso8583Message') -> list[tuple[str, str]] | None:
+        """取出訊息 F56 的綠界 tag 清單；沒有 F56 回傳 None"""
+        raw = msg.raw_fields.get(56)
+        if raw is None:
+            if 56 not in msg.fields:
+                return None
+            raw = msg.fields[56].encode('ascii', errors='replace')
+        return cls._parse_ecpay_f56_tags(raw)
+
+    def _apply_f56_tag_overrides(self, resp: 'Iso8583Message',
+                                 tag_overrides: dict[str, str]):
+        """只改 F56 裡的單一子欄位（例：56.TN），其他 tag 保留，長度碼自動算"""
+        tags = self._f56_tags_of(resp)
+        if tags is None:
+            print(f"  [OVERRIDE] 回應沒有 F56，略過子欄位覆蓋 {list(tag_overrides)}")
+            return
+        for tag, val in tag_overrides.items():
+            val = val[:99]  # 長度碼只有 2 碼
+            for i, (t, _) in enumerate(tags):
+                if t == tag:
+                    tags[i] = (t, val)
+                    break
+            else:
+                tags.append((tag, val))
+            print(f"  [OVERRIDE] F56.{tag} = '{val}'（{len(val)} 碼）")
+        new_raw = self._build_ecpay_f56(tags)
+        resp.fields[56] = new_raw.decode('ascii', errors='replace')
+        resp.raw_fields[56] = new_raw
+
+    def _check_ecpay_tn(self, req: 'Iso8583Message', bank: str, tid: str) -> list[dict]:
+        """退貨/預授權完成/取消等請求帶回的 F56 TN，跟本機核發過的 TN 比對（內容＋長度）"""
+        tags = self._f56_tags_of(req)
+        if not tags:
+            return []
+        req_tn = dict(tags).get('TN')
+        if req_tn is None:
+            return []
+        issued: list[str] = []
+        for e in self.tx_history.get(f"{bank}|{tid}", []):
+            raw = e['raw'].get(56)
+            if raw is None:
+                raw = e['resp'].get(56, '').encode('ascii', errors='replace')
+            tn = dict(self._parse_ecpay_f56_tags(raw)).get('TN')
+            if tn is not None:
+                issued.append(tn)
+        got = f"'{req_tn}'（{len(req_tn)} 碼）"
+        name = '綠界授權單號 TN 回傳比對'
+        if req_tn in issued:
+            ok, detail = True, f"收到 {got}，與本機核發的單號完全一致"
+        else:
+            same = next((t for t in reversed(issued) if t.strip() and t.strip() == req_tn.strip()), None)
+            cut = next((t for t in reversed(issued)
+                        if req_tn.strip() and t.startswith(req_tn.strip()) and t != req_tn), None)
+            if same is not None:
+                ok, detail = False, f"內容相同但長度不同：核發 '{same}'（{len(same)} 碼），收到 {got}，疑似被補空白或去空白"
+            elif cut is not None:
+                ok, detail = False, f"疑似被截斷：核發 '{cut}'（{len(cut)} 碼），收到 {got}"
+            elif not issued:
+                ok, detail = None, f"收到 {got}；本機沒有此 TID 的核發紀錄（模擬後台重開過？），無法比對"
+            else:
+                ok, detail = False, f"收到 {got}，不在本機核發過的 {len(issued)} 筆 TN 中"
+        mark = {True: 'OK', False: 'NG', None: '--'}[ok]
+        print(f"  [CHECK] {name} {mark}: {detail}")
+        return [{'name': name, 'ok': ok, 'detail': detail}]
 
     def _generate_ecpay_f58_response(self, req: 'Iso8583Message',
                                       resp: 'Iso8583Message'):
@@ -1120,14 +1188,28 @@ class ResponseGenerator:
                     if 58 in orig.get('raw', {}):
                         resp.raw_fields[58] = orig['raw'][58]
 
-        # 全域欄位覆蓋（Web UI 設定的）
+        # 全域欄位覆蓋（Web UI 設定的）；"56.TN" 這種 key＝只改綠界 F56 裡的單一 tag
+        f56_tag_overrides: dict[str, str] = {}
         for fid_str, val in self.field_overrides.items():
+            m = re.fullmatch(r'56\.([A-Z0-9]{2})', fid_str.strip().upper())
+            if m:
+                f56_tag_overrides[m.group(1)] = val
+                continue
             try:
                 fid = int(fid_str)
                 resp.fields[fid] = val
                 resp.raw_fields.pop(fid, None)  # raw bytes 優先於 fields，不清掉覆蓋會無效（例：F55）
             except ValueError:
                 pass
+        if f56_tag_overrides:
+            if profile_bank == '綠界ECPay':
+                self._apply_f56_tag_overrides(resp, f56_tag_overrides)
+            else:
+                print(f"  [OVERRIDE] F56 子欄位覆蓋只支援綠界ECPay（目前 {profile_bank or '未匹配'}），略過")
+
+        # ── 綠界：請求帶回的 TN 跟核發過的比對 ──
+        if profile_bank == '綠界ECPay' and tid:
+            resp.checks = self._check_ecpay_tn(req, profile_bank, tid)
 
         # ── 儲存交易到歷史（銷售/預授權等主交易，回應碼 00）──
         is_primary = pc[:2] in ('00', '30') and req_mti in ('0100', '0200') and rc == '00'
@@ -1754,6 +1836,7 @@ class HostSimulator:
             'fields': {str(k): v for k, v in resp.fields.items()},
             'response_code': resp.fields.get(39, '??'),
             'raw_hex': resp_body.hex(),
+            'checks': resp.checks,
         })
 
     def _build_http_response(self, status: int, body: bytes,

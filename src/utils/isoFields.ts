@@ -4,6 +4,10 @@
 
 export interface IsoFieldInfo {
   id: number;
+  /** 子欄位用的覆蓋 key（例：'56.TN'），沒有就是整個欄位 String(id) */
+  key?: string;
+  /** 最短長度（變動長度欄位用） */
+  minLen?: number;
   zh: string;        // 中文名稱
   en: string;        // 英文名稱
   type: 'n' | 'an' | 'ans' | 'b' | 'z';
@@ -53,6 +57,7 @@ export const ISO_FIELDS: IsoFieldInfo[] = [
   { id: 52, zh: 'PIN Block', en: 'PIN Block', type: 'b', lenType: 'FIXED', len: 8 },
   { id: 54, zh: '附加金額', en: 'Additional Amounts', type: 'an', lenType: 'LLLVAR', len: 120, common: true },
   { id: 55, zh: 'EMV / ICC 資料', en: 'ICC/EMV Data', type: 'b', lenType: 'LLLVAR', len: 999, hint: 'TLV 的 hex 字串，例：910A…（Issuer Authentication Data）', common: true },
+  { id: 56, key: '56.TN', zh: '綠界授權單號（TN）', en: 'ECPay Order number', type: 'ans', lenType: 'LLVAR', len: 20, minLen: 1, hint: '只填單號本身，F56 其他 tag 保留、長度碼自動算；僅綠界ECPay', common: true },
   { id: 56, zh: '保留（私有）', en: 'Reserved Private', type: 'ans', lenType: 'LLLVAR', len: 999 },
   { id: 57, zh: '保留（國家）', en: 'Reserved National', type: 'ans', lenType: 'LLLVAR', len: 999 },
   { id: 58, zh: '保留（國家）', en: 'Reserved National', type: 'ans', lenType: 'LLLVAR', len: 999 },
@@ -69,10 +74,12 @@ export const ISO_FIELDS: IsoFieldInfo[] = [
   { id: 128, zh: 'MAC 2', en: 'MAC 2', type: 'b', lenType: 'FIXED', len: 8 },
 ];
 
-const BY_ID = new Map(ISO_FIELDS.map(f => [String(f.id), f]));
+export const isoFieldKey = (f: IsoFieldInfo) => f.key ?? String(f.id);
+
+const BY_KEY = new Map(ISO_FIELDS.map(f => [isoFieldKey(f), f]));
 
 export function getIsoField(fid: string): IsoFieldInfo | undefined {
-  return BY_ID.get(fid.trim().replace(/^F/i, ''));
+  return BY_KEY.get(fid.trim().replace(/^F/i, '').toUpperCase());
 }
 
 /** 格式說明，例：an 6 碼（固定）、ans LLLVAR 最長 999 */
@@ -80,7 +87,9 @@ export function describeIsoFormat(f: IsoFieldInfo): string {
   const typeLabel: Record<IsoFieldInfo['type'], string> = {
     n: '數字', an: '英數', ans: '英數+符號', b: 'Binary（填 hex）', z: '磁軌',
   };
-  const lenLabel = f.lenType === 'FIXED' ? `固定 ${f.len} 碼` : `${f.lenType} 最長 ${f.len}`;
+  const lenLabel = f.key
+    ? `F56 子欄位 ${f.minLen ?? 1}~${f.len} 碼`
+    : f.lenType === 'FIXED' ? `固定 ${f.len} 碼` : `${f.lenType} 最長 ${f.len}`;
   return `${typeLabel[f.type]}・${lenLabel}`;
 }
 
@@ -93,5 +102,6 @@ export function checkIsoValue(f: IsoFieldInfo, val: string): string | null {
   const realLen = f.type === 'b' ? v.length / 2 : v.length;
   if (f.lenType === 'FIXED' && realLen > f.len) return `超過 ${f.len} 碼，會被截斷`;
   if (f.lenType !== 'FIXED' && realLen > f.len) return `超過最長 ${f.len}`;
+  if (f.minLen && realLen < f.minLen) return `至少 ${f.minLen} 碼`;
   return null;
 }

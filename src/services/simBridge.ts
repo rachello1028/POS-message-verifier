@@ -13,6 +13,8 @@ export interface SimTransaction {
   response_code: string;
   req_hex: string;
   resp_hex: string;
+  /** 模擬後台額外檢查（例：綠界 TN 回傳比對）；ok=null 表示無法比對 */
+  checks?: { name: string; ok: boolean | null; detail: string }[];
 }
 
 export interface SimHostIp {
@@ -192,6 +194,7 @@ export class SimBridge {
           response_code: data.response_code as string,
           req_hex: pending.req_hex ?? '',
           resp_hex: data.raw_hex as string,
+          checks: (data.checks as SimTransaction['checks']) ?? [],
         };
         this.callbacks.onTransaction(tx);
       }

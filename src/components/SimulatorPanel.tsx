@@ -7,7 +7,7 @@ import {
   Plus, Minus,
 } from 'lucide-react';
 import type { SimTransaction, SimStatus, SimBridge } from '../services/simBridge';
-import { ISO_FIELDS, getIsoField, describeIsoFormat, checkIsoValue } from '../utils/isoFields';
+import { ISO_FIELDS, getIsoField, describeIsoFormat, checkIsoValue, isoFieldKey } from '../utils/isoFields';
 
 const COMMON_ISO_FIELDS = ISO_FIELDS.filter(f => f.common);
 const OTHER_ISO_FIELDS = ISO_FIELDS.filter(f => !f.common);
@@ -736,8 +736,8 @@ export default function SimulatorPanel({
                     const warn = info ? checkIsoValue(info, fo.val) : null;
                     const usedIds = new Set(fieldOverrides.filter((_, i) => i !== idx).map(o => o.fid.trim()));
                     const renderOption = (f: typeof ISO_FIELDS[number]) => (
-                      <option key={f.id} value={String(f.id)} disabled={usedIds.has(String(f.id))}>
-                        F{f.id} {f.zh}
+                      <option key={isoFieldKey(f)} value={isoFieldKey(f)} disabled={usedIds.has(isoFieldKey(f))}>
+                        F{isoFieldKey(f)} {f.zh}
                       </option>
                     );
                     return (
@@ -871,6 +871,22 @@ export default function SimulatorPanel({
                     {isTimeout ? 'TIMEOUT' : tx.response_code}
                   </span>
                 </button>
+
+                {/* ── 模擬後台額外檢查（例：綠界 TN 回傳比對）────── */}
+                {tx.checks && tx.checks.length > 0 && (
+                  <div className="px-4 pb-2 -mt-1 space-y-1">
+                    {tx.checks.map((c, i) => (
+                      <div key={i} className={`flex items-start gap-1.5 text-xs ${
+                        c.ok === true ? 'text-[var(--emerald-ink)]' : c.ok === false ? 'text-[var(--red-ink)]' : 'text-[var(--fg-muted)]'
+                      }`}>
+                        {c.ok === true
+                          ? <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
+                          : <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-px" />}
+                        <span><span className="font-medium">{c.name}</span>：<span className="font-mono">{c.detail}</span></span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {/* ── 展開詳情 ──────────────────────────── */}
                 {isExpanded && (
