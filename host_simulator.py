@@ -2130,6 +2130,7 @@ class HostSimulator:
                     'fields': {str(k): v for k, v in resp.fields.items()},
                     'response_code': resp.fields.get(39, '??'),
                     'raw_hex': resp_body.hex(),
+                    'checks': resp.checks,
                 })
                 return  # HTTP 是 request-response，處理完就關連線
 
