@@ -176,6 +176,7 @@ Write-Host "✅ 註冊成功！現在網頁可以直接啟動 ADB Bridge 了。"
         tunnel_url: t.status === 'ready' ? (t.url ?? null) : null,
         tunnel_message: t.message ?? '',
       } : prev),
+      onAdbType: (r) => setSimStatus(prev => prev ? { ...prev, adb_result: r } : prev),
       onTransaction: (tx) => setSimTransactions(prev =>
         prev.some(t => t.tx_id === tx.tx_id) ? prev : [...prev, tx]
       ),

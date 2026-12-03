@@ -4,7 +4,7 @@ import {
   Trash2, ArrowDownLeft, ArrowUpRight, CircleDot, Zap, Copy,
   Check, Settings2, AlertTriangle, X, Download, Pencil,
   Terminal, CheckCircle2, MonitorSmartphone, Timer, TimerOff,
-  Plus, Minus, Globe,
+  Plus, Minus, Globe, Smartphone,
 } from 'lucide-react';
 import type { SimTransaction, SimStatus, SimBridge } from '../services/simBridge';
 import { ISO_FIELDS, getIsoField, describeIsoFormat, checkIsoValue, isoFieldKey } from '../utils/isoFields';
@@ -289,6 +289,33 @@ export default function SimulatorPanel({
       .catch(() => setTunnelCopied(false));
   }, [tunnelUrl]);
 
+  const [adbSending, setAdbSending] = useState(false);
+  const tunnelHost = tunnelUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const sendToDevice = useCallback((text: string) => {
+    if (!text) return;
+    setAdbSending(true);
+    simBridge?.adbTypeText(text);
+  }, [simBridge]);
+  useEffect(() => { setAdbSending(false); }, [simStatus?.adb_result]);
+
+  const adbButtons = (
+    <span className="inline-flex items-center gap-1.5 flex-wrap">
+      <button onClick={() => sendToDevice(tunnelUrl)} disabled={adbSending} className="toolbar-btn text-xs disabled:opacity-50"
+        title="先在設備上點開主機位置輸入框（清空），再按這裡：用 adb 把完整網址打進去">
+        <Smartphone className="w-3 h-3" /> {adbSending ? '傳送中…' : '傳到設備'}
+      </button>
+      <button onClick={() => sendToDevice(tunnelHost)} disabled={adbSending} className="toolbar-btn text-xs disabled:opacity-50"
+        title="設備畫面把 https:// 分開填時用：只打主機名稱">
+        只傳主機名稱
+      </button>
+      {simStatus?.adb_result && (
+        <span className={simStatus.adb_result.ok ? 'text-[var(--emerald-ink)]' : 'text-[var(--red-ink)]'}>
+          {simStatus.adb_result.ok ? '✓ ' : '✗ '}{simStatus.adb_result.message}
+        </span>
+      )}
+    </span>
+  );
+
   const handleStartTunnel = useCallback(() => {
     setTunnelRequested(true);
     setTunnelCopied(false);
@@ -324,8 +351,14 @@ export default function SimulatorPanel({
               {tunnelCopied ? <><Check className="w-3.5 h-3.5" /> 已複製</> : <><Copy className="w-3.5 h-3.5" /> 複製</>}
             </button>
           </div>
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5 space-y-1.5">
+            <p className="text-xs text-[var(--fg-muted)]">
+              設備有用 USB 接著電腦的話：先在設備上<span className="text-[var(--fg)] font-medium">點開主機位置輸入框並清空</span>，再按：
+            </p>
+            <div className="text-xs">{adbButtons}</div>
+          </div>
           <ol className="text-sm text-[var(--fg-muted)] space-y-1.5 list-decimal pl-5">
-            <li>設備的<span className="text-[var(--fg)] font-medium">綠界主機位置</span>改成上面這個網址（<span className="text-[var(--fg)]">不要加 port</span>）</li>
+            <li>設備的<span className="text-[var(--fg)] font-medium">綠界主機位置</span>改成上面這個網址（<span className="text-[var(--fg)]">不要加 port</span>，可用上方「傳到設備」直接打進去）</li>
             <li>連線方式選 <span className="text-[var(--fg)] font-medium">TLS／HTTPS</span></li>
             <li>做一筆交易，下方交易列會出現這筆電文</li>
             <li>測完把設備主機改回 <span className="font-mono text-[var(--fg)]">https://edc-stage.ecpay.com.tw</span></li>
@@ -664,6 +697,7 @@ export default function SimulatorPanel({
                 <button onClick={copyTunnelUrl} className="toolbar-btn text-xs">
                   {tunnelCopied ? <><Check className="w-3 h-3" /> 已複製</> : <><Copy className="w-3 h-3" /> 複製</>}
                 </button>
+                {adbButtons}
                 <button onClick={() => setShowTunnelModal(true)} className="toolbar-btn text-xs">設定說明</button>
                 <button onClick={() => simBridge?.stopTunnel()} className="toolbar-btn text-xs text-[var(--red-ink)]">關閉通道</button>
               </>

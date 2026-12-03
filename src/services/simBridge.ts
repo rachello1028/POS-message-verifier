@@ -43,6 +43,8 @@ export interface SimStatus {
   tunnel_url: string | null;
   tunnel_status: 'idle' | 'starting' | 'ready' | 'error';
   tunnel_message?: string;
+  /** 最近一次「傳到設備」(adb input text) 的結果 */
+  adb_result?: { ok: boolean; message: string } | null;
 }
 
 export interface SimTunnelEvent {
@@ -64,6 +66,7 @@ interface SimBridgeCallbacks {
   onConnection: (conn: SimConnection) => void;
   onConfigUpdated: (cfg: Record<string, unknown>) => void;
   onTunnel?: (t: SimTunnelEvent) => void;
+  onAdbType?: (r: { ok: boolean; message: string }) => void;
 }
 
 export class SimBridge {
@@ -183,6 +186,8 @@ export class SimBridge {
         url: data.url as string | undefined,
         message: data.message as string | undefined,
       });
+    } else if (type === 'adb_type') {
+      this.callbacks.onAdbType?.({ ok: !!data.ok, message: String(data.message ?? '') });
     } else if (type === 'host_ips') {
       // 後台背景重抓網卡清單後推過來，只更新 IP（不能走 onSimStatus，那條會清空交易列表）
       this.callbacks.onHostIps?.((data.host_ip as string) || '127.0.0.1', (data.host_ips as SimHostIp[]) || []);
@@ -272,5 +277,10 @@ export class SimBridge {
 
   stopTunnel() {
     this.send({ command: 'stop_tunnel' });
+  }
+
+  /** 用 adb 把文字打進設備目前選取的輸入框 */
+  adbTypeText(text: string) {
+    this.send({ command: 'adb_type_text', text });
   }
 }

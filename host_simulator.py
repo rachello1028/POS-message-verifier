@@ -1696,6 +1696,37 @@ class HostSimulator:
         print("[TUNNEL] 已手動關閉通道")
         await self.ws_broadcast({'type': 'tunnel', 'status': 'stopped'})
 
+    async def adb_type_text(self, text: str) -> None:
+        """用 adb shell input text 把文字打進設備目前focus 的輸入框（例：通道網址），結果推給網頁"""
+        async def run(*args, timeout=15):
+            p = await asyncio.create_subprocess_exec(
+                'adb', *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+            out, _ = await asyncio.wait_for(p.communicate(), timeout=timeout)
+            return p.returncode, out.decode('utf-8', errors='replace').strip()
+
+        try:
+            if not text or not re.fullmatch(r'[A-Za-z0-9:/._-]+', text):
+                raise RuntimeError(f'只支援網址字元，收到：{text!r}')
+            try:
+                _, out = await run('devices')
+            except FileNotFoundError:
+                raise RuntimeError('找不到 adb，請確認 Android platform-tools 有在 PATH')
+            devices = [ln.split('\t')[0] for ln in out.splitlines()[1:] if ln.endswith('\tdevice')]
+            if not devices:
+                raise RuntimeError('沒有偵測到設備：請確認 USB 已接上、adb 已授權（adb devices 要看到 device）')
+            if len(devices) > 1:
+                raise RuntimeError(f'接了 {len(devices)} 台設備（{", ".join(devices)}），請只留要設定的那台')
+            code, out = await run('-s', devices[0], 'shell', 'input', 'text', text)
+            if code != 0 or 'Exception' in out or 'Error' in out:
+                raise RuntimeError(f'adb input 失敗：{out[-160:] or code}')
+            print(f"[ADB] 已輸入到設備 {devices[0]}：{text}")
+            await self.ws_broadcast({'type': 'adb_type', 'ok': True,
+                                     'message': f'已輸入到設備 {devices[0]}，請在設備上確認並儲存'})
+        except Exception as e:
+            msg = 'adb 逾時（設備沒回應）' if isinstance(e, asyncio.TimeoutError) else str(e)
+            print(f"[ADB] 失敗: {msg}")
+            await self.ws_broadcast({'type': 'adb_type', 'ok': False, 'message': msg})
+
     async def handle_ws_client(self, ws, path=None):
         self.ws_clients.add(ws)
         print(f"[WS] 監控客戶端連入 ({len(self.ws_clients)} 個)")
@@ -1781,6 +1812,8 @@ class HostSimulator:
                         asyncio.create_task(self.start_tunnel())
                     elif cmd == 'stop_tunnel':
                         asyncio.create_task(self.stop_tunnel())
+                    elif cmd == 'adb_type_text':
+                        asyncio.create_task(self.adb_type_text(str(data.get('text', ''))))
                     elif cmd == 'ping':
                         await ws.send(json.dumps({'type': 'pong'}))
                 except json.JSONDecodeError:
