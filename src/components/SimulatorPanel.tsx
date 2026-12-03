@@ -7,6 +7,10 @@ import {
   Plus, Minus,
 } from 'lucide-react';
 import type { SimTransaction, SimStatus, SimBridge } from '../services/simBridge';
+import { ISO_FIELDS, getIsoField, describeIsoFormat, checkIsoValue } from '../utils/isoFields';
+
+const COMMON_ISO_FIELDS = ISO_FIELDS.filter(f => f.common);
+const OTHER_ISO_FIELDS = ISO_FIELDS.filter(f => !f.common);
 
 interface Props {
   simBridge: SimBridge | null;
@@ -727,39 +731,63 @@ export default function SimulatorPanel({
                   <p className="text-[11px] text-[var(--fg-subtle)]">
                     覆蓋回應電文的特定欄位值（如 Field 38 授權碼、Field 55 EMV Tag）
                   </p>
-                  {fieldOverrides.map((fo, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <span className="text-xs text-[var(--fg-muted)] w-5">F</span>
-                      <input
-                        type="text"
-                        placeholder="欄位"
-                        value={fo.fid}
-                        onChange={e => {
-                          const next = [...fieldOverrides];
-                          next[idx] = { ...fo, fid: e.target.value };
-                          setFieldOverrides(next);
-                        }}
-                        className="w-14 px-1.5 py-1 rounded text-xs font-mono bg-[var(--surface-2)] border border-[var(--border)]"
-                      />
-                      <input
-                        type="text"
-                        placeholder="值"
-                        value={fo.val}
-                        onChange={e => {
-                          const next = [...fieldOverrides];
-                          next[idx] = { ...fo, val: e.target.value };
-                          setFieldOverrides(next);
-                        }}
-                        className="flex-1 px-2 py-1 rounded text-xs font-mono bg-[var(--surface-2)] border border-[var(--border)]"
-                      />
-                      <button
-                        onClick={() => setFieldOverrides(fieldOverrides.filter((_, i) => i !== idx))}
-                        className="toolbar-btn text-xs p-1 text-[var(--red-ink)]"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
+                  {fieldOverrides.map((fo, idx) => {
+                    const info = getIsoField(fo.fid);
+                    const warn = info ? checkIsoValue(info, fo.val) : null;
+                    const usedIds = new Set(fieldOverrides.filter((_, i) => i !== idx).map(o => o.fid.trim()));
+                    const renderOption = (f: typeof ISO_FIELDS[number]) => (
+                      <option key={f.id} value={String(f.id)} disabled={usedIds.has(String(f.id))}>
+                        F{f.id} {f.zh}
+                      </option>
+                    );
+                    return (
+                      <div key={idx} className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <select
+                            aria-label="回應欄位"
+                            value={fo.fid}
+                            onChange={e => {
+                              const next = [...fieldOverrides];
+                              next[idx] = { ...fo, fid: e.target.value };
+                              setFieldOverrides(next);
+                            }}
+                            className="w-44 px-1.5 py-1 rounded text-xs bg-[var(--surface-2)] border border-[var(--border)]"
+                          >
+                            <option value="">選擇欄位…</option>
+                            {fo.fid && !info && <option value={fo.fid}>F{fo.fid}（未定義）</option>}
+                            <optgroup label="常用回應欄位">{COMMON_ISO_FIELDS.map(renderOption)}</optgroup>
+                            <optgroup label="其他欄位">{OTHER_ISO_FIELDS.map(renderOption)}</optgroup>
+                          </select>
+                          <input
+                            type="text"
+                            placeholder={info?.hint ?? '值'}
+                            value={fo.val}
+                            maxLength={info && info.lenType === 'FIXED' && info.type !== 'b' ? info.len : undefined}
+                            onChange={e => {
+                              const next = [...fieldOverrides];
+                              next[idx] = { ...fo, val: e.target.value };
+                              setFieldOverrides(next);
+                            }}
+                            className="flex-1 min-w-0 px-2 py-1 rounded text-xs font-mono bg-[var(--surface-2)] border border-[var(--border)]"
+                          />
+                          <button
+                            onClick={() => setFieldOverrides(fieldOverrides.filter((_, i) => i !== idx))}
+                            aria-label="移除此欄位"
+                            className="toolbar-btn text-xs p-1 text-[var(--red-ink)]"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                        {info && (
+                          <p className="text-[11px] text-[var(--fg-subtle)] pl-1">
+                            {info.en}・{describeIsoFormat(info)}
+                            {info.hint && <>・{info.hint}</>}
+                            {warn && <span className="text-[var(--amber-ink)]">　⚠ {warn}</span>}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setFieldOverrides([...fieldOverrides, { fid: '', val: '' }])}

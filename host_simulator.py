@@ -1125,6 +1125,7 @@ class ResponseGenerator:
             try:
                 fid = int(fid_str)
                 resp.fields[fid] = val
+                resp.raw_fields.pop(fid, None)  # raw bytes 優先於 fields，不清掉覆蓋會無效（例：F55）
             except ValueError:
                 pass
 
