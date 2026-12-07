@@ -23,7 +23,7 @@ import random
 import string
 import argparse
 import traceback
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 try:
@@ -1530,6 +1530,80 @@ def _bind_child_to_this_process(pid: int):
         print(f"[TUNNEL] 無法綁定子程序（模擬後台關閉時請手動關 cloudflared）: {e}")
 
 
+# ═══════════════════════════════════════════════════════════════════════════════
+#  綠界 EDC HTTPS 電文（POST api/v1/iso8583/encrypt）
+#  EDC 反編譯（RetrofitDatFormatterImpl / AesUtils）確認的格式：
+#    {"header":{"version","alg":"AES-256-GCM","requestId","timestamp"},
+#     "payload":{"KI":金鑰索引,"GN":nonce,"Data":密文,"TG":tag}}   ← 全部 Base64
+#    明文 = (2 bytes 長度 + ISO) 的 hex 字串；回應同格式，EDC 解密後丟掉前 2 bytes
+#  金鑰：certs/ecpay_edc_aes_keys.json  {"<KI>": "<Base64 32 bytes>"}（不進 git）
+# ═══════════════════════════════════════════════════════════════════════════════
+
+ECPAY_EDC_KEY_FILE = Path(os.environ.get('ECPAY_EDC_KEY_FILE') or Path(__file__).parent / 'certs' / 'ecpay_edc_aes_keys.json')
+
+
+class EcpayEdcCryptoError(Exception):
+    pass
+
+
+def _ecpay_edc_key(ki: str) -> bytes:
+    import base64
+    if not ECPAY_EDC_KEY_FILE.is_file():
+        raise EcpayEdcCryptoError(
+            f'缺少綠界 EDC 金鑰檔 {ECPAY_EDC_KEY_FILE}（格式：{{"KI值": "Base64 金鑰"}}）')
+    try:
+        keys = json.loads(ECPAY_EDC_KEY_FILE.read_text(encoding='utf-8-sig'))
+    except Exception as e:
+        raise EcpayEdcCryptoError(f'金鑰檔不是合法 JSON：{e}')
+    b64 = keys.get(str(ki))
+    if b64 is None:
+        raise EcpayEdcCryptoError(f'EDC 送來的金鑰索引 KI={ki!r} 在金鑰檔裡找不到（檔案裡有：{list(keys)}）')
+    try:
+        key = base64.b64decode(b64)
+    except Exception:
+        raise EcpayEdcCryptoError(f'KI={ki} 的金鑰不是合法 Base64')
+    if len(key) != 32:
+        raise EcpayEdcCryptoError(f'KI={ki} 的金鑰長度是 {len(key)} bytes，AES-256 需要 32 bytes')
+    return key
+
+
+def ecpay_edc_decrypt(envelope: dict) -> tuple[bytes, dict]:
+    """解開 EDC 送來的加密 JSON → (2 bytes 長度 + ISO, 回應用的 context)"""
+    import base64
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    hdr = envelope.get('header') or {}
+    pl = envelope.get('payload') or {}
+    ki = pl.get('KI')
+    key = _ecpay_edc_key(ki)
+    try:
+        nonce = base64.b64decode(pl['GN'])
+        ct = base64.b64decode(pl['Data']) + base64.b64decode(pl['TG'])
+        plain = AESGCM(key).decrypt(nonce, ct, None).decode('utf-8')
+        raw = bytes.fromhex(plain)
+    except KeyError as e:
+        raise EcpayEdcCryptoError(f'payload 缺欄位 {e}')
+    except Exception as e:
+        raise EcpayEdcCryptoError(f'解密失敗（KI={ki} 的金鑰可能不對）：{type(e).__name__}')
+    return raw, {'ki': ki, 'key': key, 'requestId': hdr.get('requestId', ''),
+                 'version': hdr.get('version', '1.0')}
+
+
+def ecpay_edc_encrypt(raw: bytes, ctx: dict) -> bytes:
+    """把 (2 bytes 長度 + ISO) 包成 EDC 看得懂的加密 JSON"""
+    import base64
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = os.urandom(12)
+    sealed = AESGCM(ctx['key']).encrypt(nonce, raw.hex().upper().encode('utf-8'), None)
+    b64 = lambda b: base64.b64encode(b).decode('ascii')
+    body = {
+        'header': {'version': ctx.get('version') or '1.0', 'alg': 'AES-256-GCM',
+                   'requestId': ctx.get('requestId', ''),
+                   'timestamp': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')},
+        'payload': {'KI': ctx['ki'], 'GN': b64(nonce), 'Data': b64(sealed[:-16]), 'TG': b64(sealed[-16:])},
+    }
+    return json.dumps(body, ensure_ascii=False).encode('utf-8')
+
+
 class HostSimulator:
     def __init__(self, generator: ResponseGenerator, *,
                  tcp_port: int = 8000,
@@ -2224,6 +2298,36 @@ class HostSimulator:
                     await self._handle_ecpay(req_path, http_body, reader, writer)
                     return
 
+                req_method = header_text.split(' ', 1)[0].upper()
+                if req_method in ('HEAD', 'GET'):
+                    # EDC 的連線測試（Retrofit @HEAD("."）
+                    writer.write(self._build_http_response(200, b''))
+                    await writer.drain()
+                    return
+
+                # 綠界 EDC：body 是 AES-256-GCM 加密 JSON → 解開成 (長度 + ISO)
+                ecpay_ctx = None
+                if http_body[:1] == b'{':
+                    try:
+                        envelope = json.loads(http_body.decode('utf-8'))
+                    except Exception:
+                        envelope = None
+                    if isinstance(envelope, dict) and \
+                            str((envelope.get('header') or {}).get('alg', '')).upper() == 'AES-256-GCM':
+                        try:
+                            http_body, ecpay_ctx = ecpay_edc_decrypt(envelope)
+                            print(f"  [ECPAY-EDC] 已解密（KI={ecpay_ctx['ki']}），ISO {len(http_body)} bytes")
+                        except EcpayEdcCryptoError as e:
+                            print(f"  [ECPAY-EDC] {e}")
+                            self.tx_counter += 1
+                            await self.ws_broadcast({'type': 'error', 'tx_id': self.tx_counter,
+                                                     'message': f'綠界 EDC 電文無法解密：{e}'})
+                            writer.write(self._build_http_response(
+                                400, json.dumps({'error': str(e)}, ensure_ascii=False).encode('utf-8'),
+                                'application/json; charset=utf-8'))
+                            await writer.drain()
+                            return
+
                 if len(http_body) < 4:
                     writer.write(self._build_http_response(400, b'Empty body'))
                     await writer.drain()
@@ -2332,9 +2436,13 @@ class HostSimulator:
                 resp_body = resp.build(has_tpdu=self.has_tpdu,
                                        mti_encoding=self.mti_encoding)
 
-                # HTTP 回應：length header + ISO body
+                # HTTP 回應：length header + ISO body（綠界 EDC 要再加密包成 JSON）
                 response_data = self.build_length_header(resp_body) + resp_body
-                writer.write(self._build_http_response(200, response_data))
+                if ecpay_ctx:
+                    writer.write(self._build_http_response(
+                        200, ecpay_edc_encrypt(response_data, ecpay_ctx), 'application/json; charset=utf-8'))
+                else:
+                    writer.write(self._build_http_response(200, response_data))
                 await writer.drain()
 
                 print(f"  [#{tx_id}] {ts} → RSP {resp.summary()}")
