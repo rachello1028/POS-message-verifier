@@ -1476,6 +1476,17 @@ CLOUDFLARED_URL = 'https://github.com/cloudflare/cloudflared/releases/latest/dow
 TUNNEL_URL_RE = re.compile(rb'https://[a-z0-9-]+\.trycloudflare\.com')
 
 
+# ngrok：免費帳號有一個固定網址（xxx.ngrok-free.dev），設備設定一次就好 → 優先用；開不起來才退回 cloudflared
+#  需事先 `ngrok config add-authtoken <token>`；NGROK_PATH 可指定執行檔，NGROK_URL 可指定網址（付費/自訂網域）
+NGROK_URL_RE = re.compile(r'https://[A-Za-z0-9.-]+')
+
+
+def _find_ngrok():
+    import shutil
+    p = os.environ.get('NGROK_PATH') or shutil.which('ngrok')
+    return p if p and os.path.exists(p) else None
+
+
 def _ensure_cloudflared() -> Path:
     if CLOUDFLARED_EXE.is_file():
         return CLOUDFLARED_EXE
@@ -1696,8 +1707,47 @@ class HostSimulator:
             raise self._TunnelRateLimited(last_err)
         raise RuntimeError(f"cloudflared 沒有回傳網址：{last_err[-160:] or '網路被擋或 Cloudflare 忙碌'}")
 
+    async def _open_ngrok(self, exe) -> str:
+        """啟動 ngrok（固定網址），成功回傳網址，失敗丟 RuntimeError"""
+        args = [exe, 'http', str(self.tcp_port), '--log', 'stderr', '--log-format', 'json']
+        if os.environ.get('NGROK_URL'):
+            args += ['--url', os.environ['NGROK_URL']]
+        proc = await asyncio.create_subprocess_exec(
+            *args, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+        _bind_child_to_this_process(proc.pid)
+        self.tunnel_proc = proc
+        url = None
+        last_err = ''
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + 30
+        try:
+            while url is None and loop.time() < deadline:
+                line = await asyncio.wait_for(proc.stderr.readline(),
+                                              timeout=max(1, deadline - loop.time()))
+                if not line:
+                    break
+                try:
+                    ev = json.loads(line)
+                except Exception:
+                    last_err = line.decode('utf-8', errors='replace').strip() or last_err
+                    continue
+                if ev.get('msg') == 'started tunnel' and ev.get('url'):
+                    url = ev['url'].rstrip('/') + '/'
+                elif ev.get('lvl') in ('eror', 'crit') or ev.get('err') not in (None, '<nil>'):
+                    last_err = str(ev.get('err') or ev.get('msg'))
+        except asyncio.TimeoutError:
+            last_err = last_err or 'ngrok 啟動逾時'
+        if url:
+            return url
+        await self._kill_tunnel()
+        if 'ERR_NGROK_108' in last_err or 'ERR_NGROK_334' in last_err:
+            last_err = '這個 ngrok 帳號已經有通道開在別處（免費帳號同時只能一個），請先關掉另一個'
+        elif 'ERR_NGROK_4018' in last_err or 'authtoken' in last_err.lower():
+            last_err = 'ngrok 還沒設定 authtoken（ngrok config add-authtoken <token>）'
+        raise RuntimeError(f'ngrok 開不起來：{last_err[-200:] or "沒有回傳網址"}')
+
     async def start_tunnel(self) -> None:
-        """開 cloudflared quick tunnel → http://127.0.0.1:<tcp_port>，網址推給網頁；429 限流自動重試"""
+        """開 HTTPS 通道 → http://127.0.0.1:<tcp_port>：優先 ngrok（固定網址），失敗退回 cloudflared quick tunnel → http://127.0.0.1:<tcp_port>，網址推給網頁；429 限流自動重試"""
         async with self.tunnel_lock:
             if self.tunnel_proc and self.tunnel_proc.returncode is None and self.tunnel_url:
                 await self.ws_broadcast({'type': 'tunnel', 'status': 'ready', 'url': self.tunnel_url})
@@ -1709,8 +1759,18 @@ class HostSimulator:
             self.tunnel_cancel = False
             await self.ws_broadcast({'type': 'tunnel', 'status': 'starting'})
             try:
-                exe = await asyncio.to_thread(_ensure_cloudflared)
-                for attempt in range(1, self.TUNNEL_MAX_TRIES + 1):
+                url = None
+                ngrok = _find_ngrok()
+                if ngrok:
+                    try:
+                        url = await self._open_ngrok(ngrok)
+                        print(f"[TUNNEL] ngrok 固定網址: {url}")
+                    except RuntimeError as e:
+                        print(f"[TUNNEL] {e} → 改用 Cloudflare 臨時網址")
+                        await self.ws_broadcast({'type': 'tunnel', 'status': 'starting',
+                                                 'message': f'{e}，改用 Cloudflare 臨時網址…'})
+                exe = None if url else await asyncio.to_thread(_ensure_cloudflared)
+                for attempt in range(1, (0 if url else self.TUNNEL_MAX_TRIES) + 1):
                     try:
                         url = await self._open_tunnel_once(exe)
                         break
