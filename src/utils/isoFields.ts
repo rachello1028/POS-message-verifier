@@ -50,6 +50,7 @@ export const ISO_FIELDS: IsoFieldInfo[] = [
   { id: 43, zh: '特店名稱/地點', en: 'Card Acceptor Name/Location', type: 'ans', lenType: 'FIXED', len: 40 },
   { id: 44, zh: '附加回應資料', en: 'Additional Response Data', type: 'an', lenType: 'LLVAR', len: 25, common: true },
   { id: 45, zh: '磁軌一資料', en: 'Track I Data', type: 'an', lenType: 'LLVAR', len: 76 },
+  { id: 47, zh: '附加資料（國內）', en: 'Additional Data National', type: 'ans', lenType: 'LLLVAR', len: 999, hint: '彰銀聚合支付：訂單編號（Order Number）' },
   { id: 48, zh: '附加私有資料', en: 'Additional Private Data', type: 'ans', lenType: 'LLLVAR', len: 999, common: true },
   { id: 49, zh: '交易幣別', en: 'Currency Code, Transaction', type: 'n', lenType: 'FIXED', len: 3, hint: '901 = 新台幣' },
   { id: 50, zh: '清算幣別', en: 'Currency Code, Settlement', type: 'n', lenType: 'FIXED', len: 3 },

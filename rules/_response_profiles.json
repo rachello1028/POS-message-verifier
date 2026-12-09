@@ -266,6 +266,81 @@
       }
     }
   },
+  "CHB_SCP": {
+    "description": "彰銀聚合支付 IMPS 主機（QR Code 被掃／取得 QR Code，規格 IMPS V1.2）",
+    "mti_map": {
+      "0200": "0210",
+      "0320": "0330",
+      "0500": "0510",
+      "0800": "0810"
+    },
+    "response_rules": {
+      "default": {
+        "echo": [
+          3,
+          4,
+          11,
+          24,
+          41,
+          47
+        ],
+        "generate": {
+          "12": "time",
+          "13": "date",
+          "37": "rrn",
+          "38": "auth_code",
+          "39": "response_code"
+        },
+        "conditional": {}
+      },
+      "0320": {
+        "echo": [
+          3,
+          4,
+          11,
+          24,
+          37,
+          38,
+          41
+        ],
+        "generate": {
+          "39": "response_code"
+        },
+        "conditional": {}
+      },
+      "0500": {
+        "echo": [
+          3,
+          11,
+          24,
+          41
+        ],
+        "generate": {
+          "12": "time",
+          "13": "date",
+          "39": "response_code"
+        },
+        "conditional": {}
+      },
+      "0800": {
+        "echo": [
+          3,
+          11,
+          24,
+          41,
+          47
+        ],
+        "generate": {
+          "12": "time",
+          "13": "date",
+          "39": "response_code"
+        },
+        "conditional": {
+          "4": "echo_if_present"
+        }
+      }
+    }
+  },
   "AE": {
     "description": "美國運通 GEDC 主機",
     "mti_map": {

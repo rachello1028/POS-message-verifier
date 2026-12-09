@@ -1,0 +1,1672 @@
+{
+    "CHB_SCP": {
+        "台灣Pay被掃": {
+            "type": "multi-step",
+            "description": "台灣Pay 被掃交易 (Passive Scan of TWPay)｜規格 7.1",
+            "steps": [
+                {
+                    "step_name": "台灣Pay被掃",
+                    "mti": "0200",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "006100"
+                        },
+                        {
+                            "id": "REQ_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acceptor Identification Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_005",
+                            "name": "Terminal Audit Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_048",
+                            "name": "Counter ID",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_305",
+                            "name": "QR Code Authorization Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "006100"
+                        },
+                        {
+                            "id": "RSP_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Time, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Date, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_37",
+                            "name": "Retrieval Reference Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "街口支付被掃": {
+            "type": "multi-step",
+            "description": "街口支付被掃交易 (Passive Scan of JKO PAY)｜規格 7.2",
+            "steps": [
+                {
+                    "step_name": "街口支付被掃",
+                    "mti": "0200",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "006200"
+                        },
+                        {
+                            "id": "REQ_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acceptor Identification Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_034",
+                            "name": "Chinese Merchant Name",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_048",
+                            "name": "Counter ID",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_305",
+                            "name": "QR Code Authorization Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_401",
+                            "name": "Not Discount Amount",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_402",
+                            "name": "Discount Amount",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_701",
+                            "name": "Store Information",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_702",
+                            "name": "Cashier",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_703",
+                            "name": "Goods Body",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_704",
+                            "name": "Order Detail",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_705",
+                            "name": "Device OS",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "006200"
+                        },
+                        {
+                            "id": "RSP_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Time, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Date, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_37",
+                            "name": "Retrieval Reference Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "LINE Pay被掃": {
+            "type": "multi-step",
+            "description": "LINE Pay 被掃交易 (Passive Scan of LINE Pay)｜規格 7.3",
+            "steps": [
+                {
+                    "step_name": "LINE Pay被掃",
+                    "mti": "0200",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "006300"
+                        },
+                        {
+                            "id": "REQ_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acceptor Identification Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_034",
+                            "name": "Chinese Merchant Name",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_048",
+                            "name": "Counter ID",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_305",
+                            "name": "QR Code Authorization Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_401",
+                            "name": "Not Discount Amount",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_402",
+                            "name": "Discount Amount",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_701",
+                            "name": "Store Information",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_702",
+                            "name": "Cashier",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_703",
+                            "name": "Goods Body",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_704",
+                            "name": "Order Detail",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_705",
+                            "name": "Device OS",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "006300"
+                        },
+                        {
+                            "id": "RSP_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Time, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Date, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_37",
+                            "name": "Retrieval Reference Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "微信支付被掃": {
+            "type": "multi-step",
+            "description": "微信支付被掃交易 (Passive Scan of WeChat Pay)｜規格 7.4",
+            "steps": [
+                {
+                    "step_name": "微信支付被掃",
+                    "mti": "0200",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "006400"
+                        },
+                        {
+                            "id": "REQ_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acceptor Identification Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_048",
+                            "name": "Counter ID",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_305",
+                            "name": "QR Code Authorization Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_401",
+                            "name": "Not Discount Amount",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_402",
+                            "name": "Discount Amount",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_703",
+                            "name": "Goods Body",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_708",
+                            "name": "Location",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_709",
+                            "name": "Merchant Extra Information",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_710",
+                            "name": "Card 4 No",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_791",
+                            "name": "Consumer Tax ID",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_792",
+                            "name": "Consumer Name",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_793",
+                            "name": "Consumer Phone Numbers",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_794",
+                            "name": "Consumer Email",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_795",
+                            "name": "Consumer Address",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_801",
+                            "name": "Invoice Remark",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_802",
+                            "name": "Invoice Amount",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_803",
+                            "name": "Invoice Tax Amount",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_804",
+                            "name": "Invoice Type",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_805",
+                            "name": "Invoice Rate",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_807",
+                            "name": "E-Invoice Type",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_808",
+                            "name": "E-Invoice Code",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_809",
+                            "name": "Love Code",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "006400"
+                        },
+                        {
+                            "id": "RSP_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Time, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Date, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_37",
+                            "name": "Retrieval Reference Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "退貨": {
+            "type": "multi-step",
+            "description": "退貨交易 (Refund)｜規格 7.5",
+            "steps": [
+                {
+                    "step_name": "退貨",
+                    "mti": "0200",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "206000"
+                        },
+                        {
+                            "id": "REQ_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acceptor Identification Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_048",
+                            "name": "Counter ID",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_706",
+                            "name": "Refund Number",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_707",
+                            "name": "Refund Message",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_708",
+                            "name": "Location",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "206000"
+                        },
+                        {
+                            "id": "RSP_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Time, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Date, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_37",
+                            "name": "Retrieval Reference Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "結帳": {
+            "type": "multi-step",
+            "description": "結帳交易 (Settle)｜規格 7.6",
+            "steps": [
+                {
+                    "step_name": "結帳",
+                    "mti": "0500",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "920000"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "NII",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acquirer. ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "920000"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Local Transaction Time",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Local Transaction Date",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "NII",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "取得街口支付QR Code": {
+            "type": "multi-step",
+            "description": "取得街口支付 QR Code 交易 (Get QR Code of JKO PAY)｜規格 7.7",
+            "steps": [
+                {
+                    "step_name": "取得街口支付QR Code",
+                    "mti": "0800",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "006200"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acceptor Identification Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_304",
+                            "name": "QR Code Expire Date Time",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_701",
+                            "name": "Store Information",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_702",
+                            "name": "Cashier",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_703",
+                            "name": "Goods Body",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_704",
+                            "name": "Order Detail",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_705",
+                            "name": "Device OS",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "006200"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Time, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Date, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "取得LINE Pay QR Code": {
+            "type": "multi-step",
+            "description": "取得 LINE Pay QR Code 交易 (Get QR Code of LINE Pay)｜規格 7.8",
+            "steps": [
+                {
+                    "step_name": "取得LINE Pay QR Code",
+                    "mti": "0800",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "006300"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acceptor Identification Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_304",
+                            "name": "QR Code Expire Date Time",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_701",
+                            "name": "Store Information",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_702",
+                            "name": "Cashier",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_703",
+                            "name": "Goods Body",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_704",
+                            "name": "Order Detail",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_705",
+                            "name": "Device OS",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "006300"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Time, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Date, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "查詢": {
+            "type": "multi-step",
+            "description": "查詢交易 (Inquiry)｜規格 7.9",
+            "steps": [
+                {
+                    "step_name": "查詢",
+                    "mti": "0800",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "023000"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acceptor Identification Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_048",
+                            "name": "Counter ID",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "023000"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Time, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Date, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_47",
+                            "name": "Order Number",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "FISC取得安全碼": {
+            "type": "multi-step",
+            "description": "財金取得安全碼交易 (FISC Get Secure Code)｜規格 7.10",
+            "steps": [
+                {
+                    "step_name": "FISC取得安全碼",
+                    "mti": "0800",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "000172"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "NII",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acquirer. ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "000172"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Local Transaction Time",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Local Transaction Date",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "NII",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "CHBI端末機註冊": {
+            "type": "multi-step",
+            "description": "財好收端末機註冊交易 (CHBI Registration of EDC)｜規格 7.11",
+            "steps": [
+                {
+                    "step_name": "CHBI端末機註冊",
+                    "mti": "0800",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "382901"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "NII",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acquirer. ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_311",
+                            "name": "CHBI Terminal Registration Information",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_312",
+                            "name": "CHBI Terminal Registration Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_708",
+                            "name": "Location",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "382901"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Local Transaction Time",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Local Transaction Date",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "NII",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "CHBI端末機確認": {
+            "type": "multi-step",
+            "description": "財好收端末機確認交易 (CHBI Confirm of EDC)｜規格 7.12",
+            "steps": [
+                {
+                    "step_name": "CHBI端末機確認",
+                    "mti": "0800",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "382903"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "NII",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acquirer. ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_708",
+                            "name": "Location",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "382903"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Local Transaction Time",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Local Transaction Date",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "NII",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "CHBI更換密鑰": {
+            "type": "multi-step",
+            "description": "財好收端末機更換交易密鑰 (CHBI Changing Key of EDC)｜規格 7.13",
+            "steps": [
+                {
+                    "step_name": "CHBI更換密鑰",
+                    "mti": "0800",
+                    "fields": [
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "382904"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "NII",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acquirer. ID",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_708",
+                            "name": "Location",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "382904"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_12",
+                            "name": "Local Transaction Time",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_13",
+                            "name": "Local Transaction Date",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "NII",
+                            "expected": "818"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Terminal ID",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        },
+        "授權結果通知": {
+            "type": "multi-step",
+            "description": "信用卡授權結果通知交易 (Authorization Notify of Credit Card)｜規格 7.14",
+            "steps": [
+                {
+                    "step_name": "授權結果通知",
+                    "mti": "0320",
+                    "fields": [
+                        {
+                            "id": "REQ_2",
+                            "name": "Primary Account Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_3",
+                            "name": "Processing Code",
+                            "expected": "003000"
+                        },
+                        {
+                            "id": "REQ_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_12",
+                            "name": "Time, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_13",
+                            "name": "Date, Local Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_14",
+                            "name": "Date, Expiration",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_22",
+                            "name": "Point of Service Entry Mode",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_25",
+                            "name": "Point of Service Condition Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_37",
+                            "name": "Retrieval Reference Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_38",
+                            "name": "Authorization Identification Response",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_39",
+                            "name": "Response Code",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_42",
+                            "name": "Card Acceptor Identification Code",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58",
+                            "name": "Additional Data",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S10",
+                            "name": "CUP Settle Date",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S11",
+                            "name": "CUP Transaction Datetime",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S12",
+                            "name": "CUP Transaction ID",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S20",
+                            "name": "Installment Period",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S21",
+                            "name": "Installment Down Payment",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S22",
+                            "name": "Installment Payment",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S23",
+                            "name": "Installment Fee",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S30",
+                            "name": "Redeem Balance Point Sign",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S31",
+                            "name": "Redeem Point",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S32",
+                            "name": "Redeem Balance Point",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "REQ_58_TAG_S33",
+                            "name": "Redeem Amount",
+                            "expected": "IF_EXIST:NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_3",
+                            "name": "Processing Code",
+                            "expected": "003000"
+                        },
+                        {
+                            "id": "RSP_4",
+                            "name": "Amount, Transaction",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_11",
+                            "name": "System Trace Audit Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_24",
+                            "name": "Network International Identifier (NII)",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_37",
+                            "name": "Retrieval Reference Number",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_38",
+                            "name": "Authorization Identification Response",
+                            "expected": "NOT_NULL"
+                        },
+                        {
+                            "id": "RSP_39",
+                            "name": "Response Code",
+                            "expected": "00"
+                        },
+                        {
+                            "id": "RSP_41",
+                            "name": "Card Acceptor Terminal Identification",
+                            "expected": "NOT_NULL"
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}

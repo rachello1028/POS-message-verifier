@@ -84,6 +84,7 @@ FIELD_DEFS = {
     43: ('ans', 'FIXED',  40, 'Card Acceptor Name/Location'),
     44: ('an',  'LLVAR',  25, 'Additional Response Data'),
     45: ('an',  'LLVAR',  76, 'Track I Data'),
+    47: ('ans', 'LLLVAR', 999, 'Additional Data National'),  # 彰銀聚合支付：Order Number
     48: ('ans', 'LLLVAR', 999, 'Additional Private Data'),
     49: ('n',   'FIXED',   3, 'Currency Code, Transaction'),
     50: ('n',   'FIXED',   3, 'Currency Code, Settlement'),
@@ -2130,7 +2131,8 @@ class HostSimulator:
         if tx_name:
             if 54 in req.fields and req.fields[54].strip():
                 tx_name = '小費'
-            elif '分期' not in tx_name and 63 in req.fields:
+            # GP/台新 F63 Table 10 才是分期；結帳（0500）的 F63 是對帳資料（例：彰銀 tag 101 台灣Pay 筆數），不能套用
+            elif '分期' not in tx_name and 63 in req.fields and req.mti != '0500':
                 f63 = req.fields[63]
                 idx = f63.find('10')
                 if idx >= 0 and idx + 12 <= len(f63) and f63[idx+2:idx+12].isdigit():
