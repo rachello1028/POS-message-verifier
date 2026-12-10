@@ -283,7 +283,8 @@ Write-Host "✅ 註冊成功！現在網頁可以直接啟動 ADB Bridge 了。"
         }
       }, 3000);
     }, 2500);
-  }, []);
+  // bridgePort 一定要列進來，否則會一直用第一次載入時的 9999 去啟動 Bridge
+  }, [bridgePort]);
 
   const handleCancelConnect = useCallback(() => {
     if (launchTimerRef.current) { clearTimeout(launchTimerRef.current); launchTimerRef.current = null; }
