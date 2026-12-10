@@ -258,6 +258,9 @@ Write-Host "✅ 註冊成功！現在網頁可以直接啟動 ADB Bridge 了。"
   // 計時器裡要讀「現在」的連線狀態，不能用 closure 抓到的舊值
   const connStatusRef = useRef(connStatus);
   connStatusRef.current = connStatus;
+  const connMsgRef = useRef(connMsg);
+  connMsgRef.current = connMsg;
+  const launchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setupDialogRef = useDialog(showSetupModal, () => setShowSetupModal(false));
 
   const handleStartBridge = useCallback(() => {
@@ -267,17 +270,26 @@ Write-Host "✅ 註冊成功！現在網頁可以直接啟動 ADB Bridge 了。"
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    // 等 Bridge 程式啟動後再建立 WebSocket 連線
-    setTimeout(() => {
+    // 等 Bridge 程式啟動後再建立 WebSocket 連線（按「取消」會清掉這些計時器）
+    if (launchTimerRef.current) clearTimeout(launchTimerRef.current);
+    launchTimerRef.current = setTimeout(() => {
       setIsBridgeLaunching(false);
       bridgeRef.current?.connect();
       // 再等 3 秒，若還是沒連上就提示用戶需要首次設定或手動啟動
-      setTimeout(() => {
-        if (bridgeRef.current && connStatusRef.current !== 'connected') {
+      launchTimerRef.current = setTimeout(() => {
+        launchTimerRef.current = null;
+        if (bridgeRef.current && connStatusRef.current !== 'connected' && connMsgRef.current !== '已取消連線') {
           setShowSetupModal(true);
         }
       }, 3000);
     }, 2500);
+  }, []);
+
+  const handleCancelConnect = useCallback(() => {
+    if (launchTimerRef.current) { clearTimeout(launchTimerRef.current); launchTimerRef.current = null; }
+    setIsBridgeLaunching(false);
+    bridgeRef.current?.cancel();
+    setIsMonitoring(false);
   }, []);
 
   const handleConfirmPort = useCallback(() => {
@@ -316,6 +328,15 @@ Write-Host "✅ 註冊成功！現在網頁可以直接啟動 ADB Bridge 了。"
     return (
       <div className={`flex items-center gap-1.5 text-xs ${cls}`} title={connMsg}>
         {icon} <span className="hidden sm:inline">{label}</span>
+        {connStatus === 'connecting' && (
+          <button
+            onClick={handleCancelConnect}
+            className="ml-1 px-2 py-0.5 rounded border border-[var(--amber-line)] hover:bg-[var(--amber-soft)] text-[var(--amber-ink)]"
+            title="停止連線與自動重連"
+          >
+            取消
+          </button>
+        )}
       </div>
     );
   };
@@ -461,6 +482,7 @@ Write-Host "✅ 註冊成功！現在網頁可以直接啟動 ADB Bridge 了。"
             transactions={transactions}
             isMonitoring={isMonitoring}
             onRefreshDevices={handleRefreshDevices}
+            onCancelConnect={handleCancelConnect}
             onStartMonitor={handleStartMonitor}
             onStopMonitor={handleStopMonitor}
             onClearResults={handleClearResults}

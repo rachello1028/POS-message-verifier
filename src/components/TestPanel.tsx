@@ -17,6 +17,7 @@ interface Props {
   transactions: TransactionResult[];
   isMonitoring: boolean;
   onRefreshDevices: () => void;
+  onCancelConnect?: () => void;
   onStartMonitor: (device: string, bank: string, transType: string, steps: TransactionStep[]) => void;
   onStopMonitor: () => void;
   onClearResults: () => void;
@@ -27,7 +28,7 @@ interface Props {
 
 export default function TestPanel({
   rules, devices, connStatus, transactions, isMonitoring,
-  onRefreshDevices, onStartMonitor, onStopMonitor, onClearResults, onDeleteTransaction, onUpdateTestTarget, onExportToAutoTest,
+  onRefreshDevices, onCancelConnect, onStartMonitor, onStopMonitor, onClearResults, onDeleteTransaction, onUpdateTestTarget, onExportToAutoTest,
 }: Props) {
   const [selectedDevice, setSelectedDevice] = useState('');
   const [selectedBank, setSelectedBank] = useState('');
@@ -196,6 +197,15 @@ export default function TestPanel({
         <div className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-medium ${sc.cls}`}>
           {sc.icon}
           <span>{sc.text}</span>
+          {connStatus === 'connecting' && onCancelConnect && (
+            <button
+              onClick={onCancelConnect}
+              className="ml-auto px-3 py-1 rounded-md border border-[var(--amber-line)] hover:bg-[var(--amber-soft)] text-xs"
+              title="停止連線與自動重連"
+            >
+              取消連線
+            </button>
+          )}
         </div>
       )}
 

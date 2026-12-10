@@ -24,8 +24,10 @@ export class AdbBridge {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private pongTimer: ReturnType<typeof setTimeout> | null = null;
+  private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectCount = 0;
   private static readonly MAX_RECONNECTS = 3;
+  private static readonly CONNECT_TIMEOUT_MS = 8_000;
 
   // 多段式交易狀態
   private pendingSteps: TransactionStep[] = [];
@@ -49,81 +51,126 @@ export class AdbBridge {
 
   connect(probe = false): void {
     if (this.ws?.readyState === WebSocket.OPEN) return;
+    this.clearReconnect();
     this.reconnectCount = 0;
+    this.openSocket(probe);
+  }
+
+  /**
+   * 建立一條 WebSocket。
+   * probe：頁面載入時的靜默探測，失敗只回 disconnected、不自動重連。
+   * 握手超過 CONNECT_TIMEOUT_MS 沒結果就主動放棄，避免永遠卡在「連線中」。
+   */
+  private openSocket(probe: boolean): void {
+    this.detachSocket();
     if (!probe) this.callbacks.onStatus('connecting');
+
+    let ws: WebSocket;
     try {
-      this.ws = new WebSocket(this.url);
-
-      this.ws.onopen = () => {
-        if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-        this.callbacks.onStatus('connected', 'ADB Bridge 連線成功');
-        this.startHeartbeat();
-      };
-
-      this.ws.onclose = () => {
-        this.stopHeartbeat();
-        if (probe) {
-          this.callbacks.onStatus('disconnected');
-        } else {
-          this.callbacks.onStatus('disconnected', '連線已中斷');
-          if (this.monitoringDevice !== null) {
-            this.monitoringDevice = null;
-            this.callbacks.onLogcatExited?.();
-          }
-          this.scheduleReconnect();
-        }
-      };
-
-      this.ws.onerror = () => {
-        this.stopHeartbeat();
-        if (!probe) {
-          this.callbacks.onStatus('error', '無法連線至 ADB Bridge (請確認 python adb_bridge.py 已執行)');
-        }
-      };
-
-      this.ws.onmessage = (e) => this.handleMessage(e);
+      ws = new WebSocket(this.url);
     } catch (err) {
-      if (!probe) this.callbacks.onStatus('error', String(err));
+      this.callbacks.onStatus(probe ? 'disconnected' : 'error', String(err));
+      return;
+    }
+    this.ws = ws;
+    let failed = false;
+
+    this.connectTimer = setTimeout(() => {
+      this.connectTimer = null;
+      if (this.ws !== ws || ws.readyState !== WebSocket.CONNECTING) return;
+      failed = true;
+      this.detachSocket();
+      if (probe) {
+        this.callbacks.onStatus('disconnected');
+      } else {
+        this.callbacks.onStatus('error', `連線逾時（${AdbBridge.CONNECT_TIMEOUT_MS / 1000} 秒），請確認 ADB Bridge 已啟動、Port 正確`);
+      }
+    }, AdbBridge.CONNECT_TIMEOUT_MS);
+
+    ws.onopen = () => {
+      if (this.ws !== ws) return;
+      this.clearConnectTimer();
+      this.reconnectCount = 0;
+      this.callbacks.onStatus('connected', 'ADB Bridge 連線成功');
+      this.startHeartbeat();
+    };
+
+    ws.onerror = () => {
+      if (this.ws !== ws) return;
+      failed = true;
+      // onclose 會緊接著觸發，由 onclose 決定要不要重連
+    };
+
+    ws.onclose = () => {
+      if (this.ws !== ws) return;   // 已被取消／換掉的舊連線，不准再動狀態
+      this.clearConnectTimer();
+      this.stopHeartbeat();
+      this.ws = null;
+      if (this.monitoringDevice !== null) {
+        this.monitoringDevice = null;
+        this.callbacks.onLogcatExited?.();
+      }
+      if (probe) {
+        this.callbacks.onStatus('disconnected');
+        return;
+      }
+      this.callbacks.onStatus(
+        failed ? 'error' : 'disconnected',
+        failed ? '無法連線至 ADB Bridge（請確認 adb_bridge.py 已執行）' : '連線已中斷',
+      );
+      this.scheduleReconnect();
+    };
+
+    ws.onmessage = (e) => { if (this.ws === ws) this.handleMessage(e); };
+  }
+
+  /** 拔掉目前 socket 的事件並關閉，之後它的 onclose 不會再觸發重連 */
+  private detachSocket(): void {
+    this.clearConnectTimer();
+    this.stopHeartbeat();
+    const ws = this.ws;
+    this.ws = null;
+    if (ws) {
+      ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null;
+      try { ws.close(); } catch { /* ignore */ }
     }
   }
 
+  private clearConnectTimer(): void {
+    if (this.connectTimer) { clearTimeout(this.connectTimer); this.connectTimer = null; }
+  }
+
+  private clearReconnect(): void {
+    if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+  }
+
+  /** 元件卸載／換 port 時用：安靜地斷開，不回報狀態、不重連 */
   disconnect(): void {
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-    this.stopHeartbeat();
-    this.ws?.close();
-    this.ws = null;
+    this.clearReconnect();
+    this.detachSocket();
+  }
+
+  /** 使用者按「取消」：停止連線與自動重連 */
+  cancel(): void {
+    this.clearReconnect();
+    this.detachSocket();
+    if (this.monitoringDevice !== null) {
+      this.monitoringDevice = null;
+      this.callbacks.onLogcatExited?.();
+    }
+    this.callbacks.onStatus('disconnected', '已取消連線');
   }
 
   private scheduleReconnect(): void {
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.clearReconnect();
     this.reconnectCount++;
     if (this.reconnectCount > AdbBridge.MAX_RECONNECTS) {
       this.callbacks.onStatus('error', `重連失敗 ${AdbBridge.MAX_RECONNECTS} 次，已停止自動重連`);
       return;
     }
     this.reconnectTimer = setTimeout(() => {
-      this.callbacks.onStatus('connecting');
-      try {
-        this.ws = new WebSocket(this.url);
-        this.ws.onopen = () => {
-          if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-          this.reconnectCount = 0;
-          this.callbacks.onStatus('connected', 'ADB Bridge 連線成功');
-          this.startHeartbeat();
-        };
-        this.ws.onclose = () => {
-          this.stopHeartbeat();
-          this.callbacks.onStatus('disconnected', '連線已中斷');
-          this.scheduleReconnect();
-        };
-        this.ws.onerror = () => {
-          this.stopHeartbeat();
-          // onclose 會緊接著觸發，由 onclose 負責呼叫 scheduleReconnect
-        };
-        this.ws.onmessage = (e) => this.handleMessage(e);
-      } catch (err) {
-        this.callbacks.onStatus('error', String(err));
-      }
+      this.reconnectTimer = null;
+      this.openSocket(false);
     }, RECONNECT_DELAY_MS);
   }
 
