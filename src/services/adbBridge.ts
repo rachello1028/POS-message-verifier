@@ -25,9 +25,12 @@ export class AdbBridge {
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private pongTimer: ReturnType<typeof setTimeout> | null = null;
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
+  private autoProbeTimer: ReturnType<typeof setInterval> | null = null;
+  private cancelled = false;
   private reconnectCount = 0;
   private static readonly MAX_RECONNECTS = 3;
   private static readonly CONNECT_TIMEOUT_MS = 8_000;
+  private static readonly AUTO_PROBE_MS = 5_000;
 
   // 多段式交易狀態
   private pendingSteps: TransactionStep[] = [];
@@ -51,9 +54,27 @@ export class AdbBridge {
 
   connect(probe = false): void {
     if (this.ws?.readyState === WebSocket.OPEN) return;
+    this.cancelled = false;
     this.clearReconnect();
     this.reconnectCount = 0;
     this.openSocket(probe);
+    this.startAutoProbe();
+  }
+
+  /**
+   * 沒連上時每 5 秒在背景偷偷試一次（失敗不改畫面狀態），
+   * Bridge 晚一步才開、或重連次數用完之後，開好就會自動接上。按「取消」後停止。
+   */
+  private startAutoProbe(): void {
+    if (this.autoProbeTimer) return;
+    this.autoProbeTimer = setInterval(() => {
+      if (this.cancelled || this.ws || this.reconnectTimer) return;
+      this.openSocket(true, true);
+    }, AdbBridge.AUTO_PROBE_MS);
+  }
+
+  private stopAutoProbe(): void {
+    if (this.autoProbeTimer) { clearInterval(this.autoProbeTimer); this.autoProbeTimer = null; }
   }
 
   /**
@@ -61,19 +82,21 @@ export class AdbBridge {
    * probe：頁面載入時的靜默探測，失敗只回 disconnected、不自動重連。
    * 握手超過 CONNECT_TIMEOUT_MS 沒結果就主動放棄，避免永遠卡在「連線中」。
    */
-  private openSocket(probe: boolean): void {
+  private openSocket(probe: boolean, silent = false): void {
     this.detachSocket();
     if (!probe) this.callbacks.onStatus('connecting');
+    const reportProbeFail = () => { if (!silent) this.callbacks.onStatus('disconnected'); };
 
     let ws: WebSocket;
     try {
       ws = new WebSocket(this.url);
     } catch (err) {
-      this.callbacks.onStatus(probe ? 'disconnected' : 'error', String(err));
+      if (probe) reportProbeFail(); else this.callbacks.onStatus('error', String(err));
       return;
     }
     this.ws = ws;
     let failed = false;
+    let opened = false;
 
     this.connectTimer = setTimeout(() => {
       this.connectTimer = null;
@@ -81,7 +104,7 @@ export class AdbBridge {
       failed = true;
       this.detachSocket();
       if (probe) {
-        this.callbacks.onStatus('disconnected');
+        reportProbeFail();
       } else {
         this.callbacks.onStatus('error', `連線逾時（${AdbBridge.CONNECT_TIMEOUT_MS / 1000} 秒），請確認 ADB Bridge 已啟動、Port 正確`);
       }
@@ -90,6 +113,7 @@ export class AdbBridge {
     ws.onopen = () => {
       if (this.ws !== ws) return;
       this.clearConnectTimer();
+      opened = true;
       this.reconnectCount = 0;
       this.callbacks.onStatus('connected', 'ADB Bridge 連線成功');
       this.startHeartbeat();
@@ -110,8 +134,8 @@ export class AdbBridge {
         this.monitoringDevice = null;
         this.callbacks.onLogcatExited?.();
       }
-      if (probe) {
-        this.callbacks.onStatus('disconnected');
+      if (probe && !opened) {   // 探測沒連上：安靜結束；連上後才斷的要照一般斷線處理
+        reportProbeFail();
         return;
       }
       this.callbacks.onStatus(
@@ -146,12 +170,14 @@ export class AdbBridge {
 
   /** 元件卸載／換 port 時用：安靜地斷開，不回報狀態、不重連 */
   disconnect(): void {
+    this.stopAutoProbe();
     this.clearReconnect();
     this.detachSocket();
   }
 
   /** 使用者按「取消」：停止連線與自動重連 */
   cancel(): void {
+    this.cancelled = true;
     this.clearReconnect();
     this.detachSocket();
     if (this.monitoringDevice !== null) {

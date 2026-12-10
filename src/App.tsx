@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { CreditCard, FlaskConical, Settings, Wifi, WifiOff, Loader2, AlertTriangle, BookOpen, Terminal, Download, X, Zap, Copy, Pencil, Check, CheckCircle2, Sun, Moon, Bot, Server } from 'lucide-react';
+import { CreditCard, FlaskConical, Settings, Wifi, WifiOff, Loader2, AlertTriangle, BookOpen, Terminal, Download, X, Zap, Copy, Pencil, Check, CheckCircle2, Sun, Moon, Bot, Server, RefreshCw } from 'lucide-react';
 import TestPanel from './components/TestPanel';
 import ConfigPanel from './components/ConfigPanel';
 import HelpPanel from './components/HelpPanel';
@@ -447,6 +447,13 @@ Write-Host "✅ 註冊成功！現在網頁可以直接啟動 ADB Bridge 了。"
                 {isBridgeLaunching
                   ? <><Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" /> 啟動中…</>
                   : <><Zap className="w-3.5 h-3.5" /> 啟動 ADB Bridge</>}
+              </button>
+              <button
+                onClick={() => bridgeRef.current?.connect()}
+                className="toolbar-btn text-xs"
+                title="Bridge 已經開著但沒連上時，只重新連線、不另開 Bridge"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> 重新連線
               </button>
               <a
                 href="/start_bridge.bat"
